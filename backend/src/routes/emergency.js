@@ -9,11 +9,143 @@ const aiService = require('../services/aiService');
 
 const router = express.Router();
 
+// @desc    Trigger emergency alert (SOS Flow)
+// @route   POST /api/v1/emergency/trigger
+// @access  Private
+router.post('/trigger', protect, [
+  body('type').isIn(['panic', 'medical', 'police', 'fire'])
+    .withMessage('Invalid emergency type'),
+  body('location.latitude').isFloat({ min: -90, max: 90 }).withMessage('Invalid latitude'),
+  body('location.longitude').isFloat({ min: -180, max: 180 }).withMessage('Invalid longitude'),
+  body('message').optional().isLength({ max: 500 }).withMessage('Message cannot exceed 500 characters')
+], asyncHandler(async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      errors: errors.array()
+    });
+  }
+
+  const { type, location, message } = req.body;
+  const { latitude, longitude } = location;
+
+  // Create emergency with critical severity for SOS
+  const emergency = await Emergency.create({
+    user: req.user.id,
+    type,
+    severity: 'critical', // SOS emergencies are always critical
+    location: {
+      coordinates: [longitude, latitude]
+    },
+    description: message || 'Emergency alert triggered via SOS'
+  });
+
+  // Populate user data for notifications
+  await emergency.populate('user', 'name phone emergencyContacts');
+
+  // Auto-assign nearby responders
+  const nearbyResponders = await User.find({
+    role: 'responder',
+    isActive: true,
+    'location.coordinates': {
+      $near: {
+        $geometry: { type: 'Point', coordinates: [longitude, latitude] },
+        $maxDistance: 10000 // 10km for critical emergencies
+      }
+    }
+  }).limit(3); // Assign up to 3 responders
+
+  // Add responders to emergency
+  for (const responder of nearbyResponders) {
+    emergency.responders.push({
+      user: responder._id,
+      assignedAt: new Date(),
+      status: 'assigned'
+    });
+  }
+
+  // Notify emergency contacts
+  if (req.user.emergencyContacts && req.user.emergencyContacts.length > 0) {
+    for (const contact of req.user.emergencyContacts) {
+      if (contact.userId) {
+        emergency.guardians.push({
+          user: contact.userId,
+          notifiedAt: new Date(),
+          status: 'notified'
+        });
+      }
+    }
+  }
+
+  await emergency.save();
+
+  // Real-time notifications via Socket.IO
+  if (req.io) {
+    // Notify emergency contacts
+    if (req.user.emergencyContacts && req.user.emergencyContacts.length > 0) {
+      for (const contact of req.user.emergencyContacts) {
+        if (contact.userId) {
+          req.io.to(`user_${contact.userId}`).emit('emergency_alert', {
+            emergencyId: emergency._id,
+            user: {
+              name: req.user.name,
+              phone: req.user.phone
+            },
+            type,
+            location: { latitude, longitude },
+            severity: 'critical',
+            message: message || 'Emergency alert triggered via SOS',
+            timestamp: emergency.createdAt
+          });
+        }
+      }
+    }
+
+    // Notify assigned responders
+    for (const responder of nearbyResponders) {
+      req.io.to(`user_${responder._id}`).emit('responder_alert', {
+        emergencyId: emergency._id,
+        type,
+        location: { latitude, longitude },
+        severity: 'critical',
+        userInfo: {
+          name: req.user.name,
+          phone: req.user.phone
+        },
+        estimatedDistance: 'nearby',
+        timestamp: new Date()
+      });
+    }
+  }
+
+  logger.info(`SOS Emergency created: ${emergency._id} by user ${req.user.email}`);
+
+  res.status(201).json({
+    success: true,
+    message: 'Emergency alert triggered successfully',
+    data: {
+      id: emergency._id,
+      _id: emergency._id,
+      type: emergency.type,
+      status: emergency.status,
+      severity: emergency.severity,
+      location: {
+        latitude,
+        longitude
+      },
+      assignedResponders: nearbyResponders.length,
+      notifiedContacts: req.user.emergencyContacts ? req.user.emergencyContacts.length : 0,
+      createdAt: emergency.createdAt
+    }
+  });
+}));
+
 // @desc    Create emergency alert
 // @route   POST /api/v1/emergency
 // @access  Private
 router.post('/', protect, [
-  body('type').isIn(['medical', 'accident', 'harassment', 'theft', 'assault', 'fire', 'natural_disaster', 'other'])
+  body('type').isIn(['medical', 'accident', 'harassment', 'theft', 'assault', 'fire', 'natural_disaster', 'other', 'panic', 'police'])
     .withMessage('Invalid emergency type'),
   body('latitude').isFloat({ min: -90, max: 90 }).withMessage('Invalid latitude'),
   body('longitude').isFloat({ min: -180, max: 180 }).withMessage('Invalid longitude'),

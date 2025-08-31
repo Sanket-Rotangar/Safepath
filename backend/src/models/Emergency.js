@@ -24,8 +24,7 @@ const emergencySchema = new mongoose.Schema({
   location: {
     coordinates: {
       type: [Number], // [longitude, latitude]
-      required: true,
-      index: '2dsphere'
+      required: true
     },
     address: String,
     landmark: String

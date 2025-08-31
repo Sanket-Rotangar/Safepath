@@ -161,7 +161,7 @@ class ApiClient {
   }
 
   async getProfile(): Promise<ApiResponse> {
-    return this.makeRequest('/api/v1/auth/profile');
+    return this.makeRequest('/api/v1/auth/me');
   }
 
   // Route methods
@@ -290,12 +290,40 @@ class ApiClient {
     });
   }
 
+  // Sensor data methods
+  async sendSensorData(sensorData: {
+    readings: any[];
+    analysis: any;
+    deviceInfo: any;
+  }): Promise<ApiResponse> {
+    return this.makeRequest('/api/v1/sensors/data', {
+      method: 'POST',
+      body: sensorData,
+    });
+  }
+
+  async getSensorAnalysis(userId?: string): Promise<ApiResponse> {
+    const endpoint = userId ? `/api/v1/sensors/analysis/${userId}` : '/api/v1/sensors/analysis';
+    return this.makeRequest(endpoint);
+  }
+
   // Utility method to save auth token
   async saveAuthToken(token: string): Promise<void> {
     try {
       await SecureStore.setItemAsync('auth_token', token);
     } catch (error) {
       console.error('Error saving auth token:', error);
+    }
+  }
+
+  // Utility method to check if auth token exists
+  async hasAuthToken(): Promise<boolean> {
+    try {
+      const token = await SecureStore.getItemAsync('auth_token');
+      return !!token;
+    } catch (error) {
+      console.error('Error checking auth token:', error);
+      return false;
     }
   }
 }

@@ -21,6 +21,7 @@ const crimeRoutes = require('./routes/crime');
 const guardianRoutes = require('./routes/guardian');
 const reportRoutes = require('./routes/report');
 const aiRoutes = require('./routes/ai');
+const sensorRoutes = require('./routes/sensors');
 
 // Import socket handlers
 const socketHandler = require('./socket/socketHandler');
@@ -93,15 +94,17 @@ app.use(`/api/${API_VERSION}/crime`, crimeRoutes);
 app.use(`/api/${API_VERSION}/guardians`, guardianRoutes);
 app.use(`/api/${API_VERSION}/reports`, reportRoutes);
 app.use(`/api/${API_VERSION}/ai`, aiRoutes);
+app.use(`/api/${API_VERSION}/sensors`, sensorRoutes);
 
 // Error handling middleware
 app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '0.0.0.0'; // Allow external connections in dev mode
 
-server.listen(PORT, () => {
-  logger.info(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+server.listen(PORT, HOST, () => {
+  logger.info(`🚀 Server running in ${process.env.NODE_ENV} mode on ${HOST}:${PORT}`);
   logger.info(`📡 Socket.IO server initialized`);
 });
 

@@ -7,6 +7,86 @@ const { protect } = require('../middleware/auth');
 
 const router = express.Router();
 
+// @desc    Get guardian locations for family tracking
+// @route   GET /api/v1/guardians/locations
+// @access  Private
+router.get('/locations', protect, asyncHandler(async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).populate('emergencyContacts.userId', 'name location lastSeen isActive');
+    
+    const guardianLocations = [];
+    
+    // Get locations of emergency contacts who are registered users and have shared location
+    for (const contact of user.emergencyContacts) {
+      if (contact.userId && contact.userId.location && contact.userId.location.coordinates) {
+        const [longitude, latitude] = contact.userId.location.coordinates;
+        
+        guardianLocations.push({
+          id: contact.userId._id,
+          name: contact.userId.name,
+          relationship: contact.relationship,
+          location: {
+            latitude,
+            longitude
+          },
+          lastSeen: contact.userId.lastSeen || contact.userId.updatedAt,
+          isActive: contact.userId.isActive || false,
+          status: contact.status || 'accepted'
+        });
+      }
+    }
+    
+    // Also check if current user has family members who added them as guardian
+    const familyMembers = await User.find({
+      'emergencyContacts.userId': req.user.id,
+      'location.coordinates': { $exists: true },
+      isActive: true
+    }, 'name location lastSeen isActive emergencyContacts');
+    
+    for (const member of familyMembers) {
+      if (member.location && member.location.coordinates) {
+        const [longitude, latitude] = member.location.coordinates;
+        
+        // Find the relationship from their emergency contacts
+        const relationshipData = member.emergencyContacts.find(
+          contact => contact.userId && contact.userId.toString() === req.user.id
+        );
+        
+        guardianLocations.push({
+          id: member._id,
+          name: member.name,
+          relationship: relationshipData ? relationshipData.relationship : 'family',
+          location: {
+            latitude,
+            longitude
+          },
+          lastSeen: member.lastSeen || member.updatedAt,
+          isActive: member.isActive || false,
+          status: 'connected'
+        });
+      }
+    }
+    
+    // Remove duplicates based on user ID
+    const uniqueGuardians = guardianLocations.filter((guardian, index, self) => 
+      index === self.findIndex(g => g.id.toString() === guardian.id.toString())
+    );
+    
+    res.status(200).json({
+      success: true,
+      data: uniqueGuardians,
+      count: uniqueGuardians.length
+    });
+    
+  } catch (error) {
+    logger.error('Error fetching guardian locations:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch guardian locations'
+    });
+  }
+}));
+
 // @desc    Get user's guardians
 // @route   GET /api/v1/guardians
 // @access  Private

@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View, KeyboardAvo
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { AuthService } from '../../src/services/authService'
+import { testAuthFlow, clearAuthData } from '../../src/utils/authTest'
 
 export default function Login() {
   const router = useRouter()
@@ -24,12 +25,17 @@ export default function Login() {
     setLoading(true)
     
     try {
+      console.log('🔐 Attempting login with email:', emailAddress.trim().toLowerCase());
+      
       const result = await authService.loginWithBackend({
         email: emailAddress.trim().toLowerCase(),
         password,
       })
 
+      console.log('📋 Login result:', result);
+
       if (result.success) {
+        console.log('✅ Login successful, redirecting to dashboard...');
         Alert.alert('Success', 'Login successful!', [
           {
             text: 'OK',
@@ -39,6 +45,7 @@ export default function Login() {
       } else {
         // Handle specific error cases based on backend response
         const errorMessage = result.error || 'Login failed'
+        console.log('❌ Login failed:', errorMessage);
         
         if (errorMessage.toLowerCase().includes('user not found') || errorMessage.toLowerCase().includes('account not found')) {
           Alert.alert(
@@ -62,7 +69,7 @@ export default function Login() {
         }
       }
     } catch (err: any) {
-      console.error('Sign-in error:', err)
+      console.error('💥 Sign-in error:', err)
       Alert.alert('Error', 'Network error occurred. Please check your connection and try again.')
     } finally {
       setLoading(false)
@@ -149,13 +156,38 @@ export default function Login() {
 
             {/* Sign Up Link */}
             <View style={styles.linkContainer}>
-              <Text style={styles.linkText}>Don't have an account? </Text>
+              <Text style={styles.linkText}>Don&apos;t have an account? </Text>
               <Link href="/(auth)/register" asChild>
                 <TouchableOpacity>
                   <Text style={styles.link}>Sign up</Text>
                 </TouchableOpacity>
               </Link>
             </View>
+
+            {/* Debug Buttons - Only in development */}
+            {__DEV__ && (
+              <View style={styles.debugContainer}>
+                <TouchableOpacity
+                  style={styles.debugButton}
+                  onPress={async () => {
+                    const result = await testAuthFlow();
+                    Alert.alert('Auth Test', result.message);
+                  }}
+                >
+                  <Text style={styles.debugButtonText}>Test Auth Flow</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[styles.debugButton, styles.debugButtonDanger]}
+                  onPress={async () => {
+                    await clearAuthData();
+                    Alert.alert('Debug', 'Auth data cleared');
+                  }}
+                >
+                  <Text style={styles.debugButtonText}>Clear Auth Data</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -273,5 +305,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#007AFF',
     fontWeight: '600',
+  },
+  debugContainer: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#e1e5e9',
+  },
+  debugButton: {
+    backgroundColor: '#6B7280',
+    borderRadius: 8,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  debugButtonDanger: {
+    backgroundColor: '#EF4444',
+  },
+  debugButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
   },
 })

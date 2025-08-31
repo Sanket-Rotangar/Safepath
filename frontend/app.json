@@ -10,12 +10,15 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.SafePathApp"
+      "bundleIdentifier": "com.anonymous.SafePathApp",
+      "infoPlist": {
+        "NSMotionUsageDescription": "This app uses motion sensors to detect potential falls and emergencies for your safety."
+      }
     },
     "android": {
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyAA42wFnr70JDX28ml0mhsDl7Q_gbrCzu4"
+          "apiKey": "AIzaSyC9gjU39305aCaT86b6rDWsqUaAnB9poho"
         }
       },
       "adaptiveIcon": {
@@ -23,7 +26,13 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.SafePathApp"
+      "package": "com.anonymous.SafePathApp",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.BODY_SENSORS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -41,7 +50,8 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sensors"
     ],
     "experiments": {
       "typedRoutes": true
@@ -50,7 +60,9 @@
       "router": {},
       "eas": {
         "projectId": "79e9736b-0a95-4aae-b6c1-74af0bf1bb26"
-      }
+      },
+      "EXPO_PUBLIC_GOOGLE_PLACES_API_KEY": "AIzaSyC9gjU39305aCaT86b6rDWsqUaAnB9poho",
+      "EXPO_PUBLIC_API_BASE_URL": "http://localhost:3000"
     }
   }
 }

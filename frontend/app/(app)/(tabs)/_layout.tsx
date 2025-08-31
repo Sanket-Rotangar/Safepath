@@ -102,7 +102,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="Settings"
+        name="SensorHub"
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <View style={{ alignItems: 'center', justifyContent: 'center', top: 10 }}>
+              <Feather name="activity" size={22} color={focused ? '#18181b' : '#71717a'} />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="Profile"
         options={{
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', top: 10 }}>

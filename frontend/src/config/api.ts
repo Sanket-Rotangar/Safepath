@@ -1,8 +1,18 @@
-// API Configuration
+// API Configuration with fallback
+const getBaseUrl = () => {
+  if (!__DEV__) {
+    return 'https://your-production-url.com';
+  }
+  
+  // For now, use localhost as it's most reliable in dev
+  // TODO: Add dynamic URL detection for network scenarios
+  return 'http://10.20.2.120:3000';
+};
+
 export const API_CONFIG = {
-  BASE_URL: __DEV__ ? 'http://10.20.2.120:3000' : 'https://your-production-url.com',
+  BASE_URL: getBaseUrl(),
   API_VERSION: 'v1',
-  TIMEOUT: 10000,
+  TIMEOUT: 15000, // Increased timeout
 };
 
 export const API_ENDPOINTS = {

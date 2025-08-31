@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { useState, useEffect } from 'react';
 
 export interface User {
   id: string;
@@ -15,11 +16,8 @@ export interface AuthState {
   isLoading: boolean;
 }
 
-// Backend-only auth service
 export class AuthService {
   private static instance: AuthService;
-
-  constructor() {}
 
   static getInstance(useClerk: boolean = false): AuthService {
     if (!AuthService.instance) {
@@ -61,16 +59,26 @@ export class AuthService {
     password: string;
   }) {
     try {
+      console.log('🔐 AuthService: Attempting login for email:', credentials.email);
+      
       const response = await apiClient.login(credentials);
+      console.log('📋 AuthService: Login API response:', response);
       
       if (response.success && response.data?.token) {
+        console.log('✅ AuthService: Login successful, saving token');
         await apiClient.saveAuthToken(response.data.token);
+        
+        // Verify the token was saved
+        const tokenExists = await apiClient.hasAuthToken();
+        console.log('💾 AuthService: Token saved successfully:', tokenExists ? 'YES' : 'NO');
+        
         return { success: true, user: response.data.user };
       }
       
+      console.log('❌ AuthService: Login failed:', response.error);
       return { success: false, error: response.error };
     } catch (error: any) {
-      console.error('Login error:', error);
+      console.error('💥 AuthService: Login error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -78,10 +86,15 @@ export class AuthService {
   // Logout
   async logout() {
     try {
+      console.log('🚪 AuthService: Logging out...');
+      
+      // Call backend logout endpoint
       await apiClient.logout();
+      
+      console.log('✅ AuthService: Logout successful');
       return { success: true };
     } catch (error: any) {
-      console.error('Logout error:', error);
+      console.error('💥 AuthService: Logout error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -104,7 +117,6 @@ export class AuthService {
 }
 
 // Hook for backend-only authentication
-import { useState, useEffect } from 'react';
 export const useAuthService = () => {
   const authService = AuthService.getInstance();
   const [isLoaded, setIsLoaded] = useState(false);
@@ -130,7 +142,7 @@ export const useAuthService = () => {
         setIsLoaded(true);
       }
     })();
-  }, []);
+  }, [authService]);
 
   return {
     isLoaded,

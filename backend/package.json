@@ -7,6 +7,9 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "jest",
+    "test:db": "node test-db-connection.js",
+    "setup:db": "node setup-mongodb.js",
+    "setup:db:manual": "node setup-mongodb.js --manual",
     "build": "npm install",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix"

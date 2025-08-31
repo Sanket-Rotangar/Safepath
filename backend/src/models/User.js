@@ -70,7 +70,6 @@ const userSchema = new mongoose.Schema({
   location: {
     coordinates: {
       type: [Number], // [longitude, latitude]
-      index: '2dsphere'
     },
     address: String,
     lastUpdated: {
